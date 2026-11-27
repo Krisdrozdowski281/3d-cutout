@@ -6,6 +6,7 @@ import {spawn} from 'node:child_process';
 import {createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync, unlinkSync} from 'node:fs';
 import {buildPage} from './src/export.mjs';
 import {loadSpec} from './src/spec.mjs';
+import {referenceSamples} from './reference-samples.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const runtime = path.join(root, '.local');
@@ -14,7 +15,9 @@ for (const folder of [runtime, runs, path.join(runtime, 'uploads'), path.join(ru
 const jobs = new Map();
 let activeJob = null;
 const safeId = value => /^[a-zA-Z0-9_-]+$/.test(value);
-const mime = {'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4'};
+const mime = {'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4'};
+const staticFiles = new Set(['/dashboard.mjs','/reference-samples.mjs','/reference-tools.mjs','/reference-tools.css','/src/studio/inter.woff2','/dashboard-demo-thumb.png']);
+const sampleFiles = new Map(referenceSamples.map(({id}) => [`/samples/${id}.webp`, path.join(root,'examples','samples',`${id}.webp`)]));
 const fail = (status, message) => Object.assign(new Error(message), {status});
 const saveJob = job => writeFileSync(path.join(runtime,'jobs',job.id+'.json'),JSON.stringify(job,null,2));
 for (const file of readdirSync(path.join(runtime,'jobs')).filter(name=>/^[\da-f-]+\.json$/.test(name))) {
@@ -152,8 +155,9 @@ export async function startServer({port=8767}={}) {
       if(jobRoute){const job=jobs.get(jobRoute[1]);if(!job)throw fail(404,'Run not found.');json(200,job);return;}
       if(['/','/index.html','/dashboard-preview.html'].includes(url.pathname)){sendFile(req,res,path.join(root,'index.html'));return;}
       if(url.pathname==='/demo'){sendFile(req,res,path.join(runtime,'interactive.html'));return;}
-      const staticFiles={'/dashboard.mjs':'dashboard.mjs','/src/studio/inter.woff2':'src/studio/inter.woff2','/dashboard-demo-thumb.png':'dashboard-demo-thumb.png'};
-      if(staticFiles[url.pathname]){sendFile(req,res,path.join(root,staticFiles[url.pathname]));return;}
+      if(staticFiles.has(url.pathname)){sendFile(req,res,path.join(root,url.pathname.slice(1)));return;}
+      const sampleFile = sampleFiles.get(url.pathname);
+      if(sampleFile){sendFile(req,res,sampleFile);return;}
       const runFile=/^\/runs\/([a-zA-Z0-9_-]+)\/(reference\.png|still-0[12]\.png|beat-[1-5]\.png|interactive\.html|review\.html|short\.mp4|full\.mp4)$/.exec(url.pathname);
       if(runFile){sendFile(req,res,path.join(runs,runFile[1],runFile[2]));return;}
       throw fail(404,'Page not found.');

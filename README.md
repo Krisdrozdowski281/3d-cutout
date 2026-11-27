@@ -20,6 +20,8 @@ Hover motion is suppressed when the system requests reduced motion. Camera contr
 
 ## Make a cutaway
 
+Use **Try a sample** to select a bundled reference or **Image prompt** to copy a template for your image generator. See [USE_CASES.md](USE_CASES.md) for examples and classroom ideas.
+
 1. Drop or choose a JPG, PNG or WebP image, up to 30 MB.
 2. Choose landscape or portrait, a 10-second film or both cuts, and one or two modelling passes.
 3. Click **Build preview**. This sends the chosen image to your signed-in Codex CLI and uses your account's quota. Selecting a file alone makes no provider call.
@@ -51,5 +53,7 @@ Use `CUTOUT_PORT` to choose another local port. `CHROMIUM`, `FFMPEG` and `CUTAWA
 Run `npm test`. Browser checks cover camera parallax, orbit, zoom bounds, raycast part picking, keyboard input, responsive layout, reduced motion, capture-camera isolation, local file access and an offline demo preview through the job queue. They do not submit a Codex generation.
 
 ## Credits
+
+The project began with [Nyxera’s original Cutaway post on X](https://x.com/Nyxera0x/status/2118689860437315679). See [the project reference notes](USE_CASES.md#original-project-reference) for the source and original discussion.
 
 The studio renderer, layout and original film choreography come from [Nyxera0x/cutaway](https://github.com/Nyxera0x/cutaway), commit `5d8f1c6efe0ed65a8fc7647a7a2a3ee9fbb4d20a`. Copyright Nyxera0x and whaleyxbt, MIT. Preserve `src/studio/LICENSE`, `INTER-LICENSE.txt` and `THREE-LICENSE.txt` with the studio assets.

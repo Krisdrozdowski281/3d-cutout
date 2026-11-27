@@ -46,6 +46,7 @@
     .job-panel{margin-top:16px;padding:17px 19px;background:white;border:1px solid var(--line);border-radius:12px}.job-panel h2{font-size:14px;margin:0 0 7px}.job-panel p{font-size:12px;color:#65766b;margin:0}.job-progress{height:3px;background:#dceee3;border-radius:3px;margin-top:13px;overflow:hidden}.job-progress:after{content:'';display:block;height:3px;width:30%;background:var(--green);animation:working 1.6s ease-in-out infinite alternate}@keyframes working{to{transform:translateX(230%)}}.job-panel.error{border-color:#e8c6bc;background:#fffaf8}.job-panel.error p{color:#9c4732}.review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.review-grid figure{margin:0}.review-grid img{width:100%;height:205px;object-fit:contain;background:#f4f8f5;border-radius:8px}.review-grid figcaption{font-size:11px;color:#65766b;padding-top:5px}.review-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.review-actions .build{width:auto;margin:0;padding:10px 17px}.review-actions a,.downloads a{font-size:12px}.downloads{display:flex;gap:18px;margin-top:12px}.recent-card[disabled]{opacity:.65}.stage-footer{font-size:11px}.parts button{font-size:12px}.setting .field-label{font-size:12px}[hidden]{display:none!important}
     @media(max-width:760px){.stage-tools{gap:10px}.stage-footer{font-size:10px;flex-wrap:wrap}.review-grid img{height:155px}.model-frame{inset:74px 0 20px;width:100%;height:calc(100% - 94px)}.parts button{font-size:11px}.stage-coordinate{font-size:9px;left:13px}.model-badge{font-size:9px;right:12px}.stage-footer>span{max-width:100%}}
   </style>
+  <link rel="stylesheet" href="/reference-tools.css">
 </head>
 <body>
   <header class="topbar">
@@ -62,6 +63,10 @@
         <button class="dropzone" id="dropzone" type="button" aria-label="Choose or drop a reference image">
           <span class="image-symbol" aria-hidden="true"></span><img id="reference-image" alt="Selected reference"><strong class="drop-title">Drop your image here</strong><small id="file-label">or click to browse · JPG, PNG, WebP</small>
         </button>
+        <div class="reference-actions">
+          <button type="button" id="browse-samples" aria-haspopup="dialog" aria-controls="sample-dialog">Try a sample</button>
+          <button type="button" id="open-reference-prompt" aria-haspopup="dialog" aria-controls="prompt-dialog">Image prompt</button>
+        </div>
         <p class="form-error" id="file-error" role="alert"></p>
         <p class="privacy-note">Images upload for modelling only when you build.</p>
         <label class="field-label" for="scene-name">Scene name <span class="optional">Optional</span></label>
@@ -97,6 +102,20 @@
     <footer class="page-foot"><span><i class="dot"></i>3d cutout for Kris</span><button id="preview-info">Your local 3D workspace</button></footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="sample-dialog" class="reference-dialog" aria-labelledby="sample-title">
+    <div class="dialog-heading"><h2 id="sample-title">Sample references</h2><form method="dialog"><button class="dialog-close">Close</button></form></div>
+    <p>Pick an image to fill the reference slot. These AI illustrations are for testing. Check real mechanisms before teaching from them.</p>
+    <div class="sample-toolbar"><label>Category <select id="sample-filter"><option value="">All categories</option></select></label><span id="sample-count" role="status"></span></div>
+    <p id="sample-error" class="sample-error" role="alert"></p>
+    <div id="sample-grid" class="sample-grid"></div>
+  </dialog>
+  <dialog id="prompt-dialog" class="reference-dialog prompt-dialog" aria-labelledby="prompt-title">
+    <div class="dialog-heading"><h2 id="prompt-title">Make a reference image</h2><form method="dialog"><button class="dialog-close">Close</button></form></div>
+    <p>Copy the prompt and replace the bracketed fields in your image generator. For the view, choose assembled, exploded or cutaway.</p>
+    <textarea id="reference-template" aria-label="Image generation prompt template" readonly spellcheck="false"></textarea>
+    <button id="copy-reference-prompt" type="button">Copy prompt</button><span class="copy-status" id="copy-status" role="status"></span>
+    <p>Save one JPG, PNG or WebP up to 30 MB, then drop it into the studio.</p>
+  </dialog>
   <dialog id="info-dialog"><h2>From one image to a cutaway.</h2><p>Choose a reference, set your format, and build a model with your signed-in Codex CLI. Building sends your image to Codex and uses your account’s quota.</p><p>Drag the 3D view to rotate, scroll or pinch to zoom, and click a component to inspect it. Use Reset view to return to the assembled model. Review your still before approving a video export.</p><button id="close-dialog">Got it</button></dialog>
   <script src="/dashboard.mjs" type="module"></script>
 </body>

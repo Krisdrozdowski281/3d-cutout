@@ -1,0 +1,106 @@
+.reference-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.reference-actions button, .reference-dialog .dialog-close {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #d7e7dc;
+  border-radius: 8px;
+  background: #f3faf5;
+  color: #256343;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reference-actions button:hover, .reference-dialog .dialog-close:hover {
+  border-color: #94c9a8;
+  background: #e9f6ed;
+}
+
+.reference-dialog {
+  width: min(940px, calc(100vw - 24px));
+  max-height: calc(100dvh - 36px);
+  padding: clamp(15px, 3vw, 28px);
+}
+
+.reference-dialog .dialog-heading, .sample-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.reference-dialog .dialog-heading h2 { margin: 0; }
+.reference-dialog p { line-height: 1.5; color: #527061; }
+.sample-toolbar { margin: 15px 0; font-size: 13px; }
+.sample-toolbar label { display: flex; align-items: center; gap: 8px; }
+.sample-toolbar select {
+  padding: 6px 9px;
+  border: 1px solid #bdcfc3;
+  border-radius: 7px;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+}
+
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 154px), 1fr));
+  gap: 12px;
+}
+
+.reference-dialog .sample-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 7px 10px;
+  border: 1px solid #dbe7df;
+  border-radius: 10px;
+  background: #fff;
+  color: #192b25;
+  text-align: left;
+}
+
+.reference-dialog .sample-card:hover { border-color: #65a97e; background: #f4faf6; }
+.sample-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #f0f5f1;
+}
+.sample-card strong, .sample-card span { padding-inline: 4px; }
+.sample-card strong { font-size: 13px; }
+.sample-card span { color: #4c6858; font-size: 12px; }
+.sample-grid[aria-busy='true'] .sample-card { cursor: progress; }
+
+.reference-dialog.prompt-dialog { width: min(650px, calc(100vw - 24px)); }
+.prompt-dialog textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 16rem;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid #cbded0;
+  border-radius: 8px;
+  background: #f6faf7;
+  color: #192b25;
+  font: inherit;
+  line-height: 1.55;
+}
+
+.copy-status { margin-inline-start: 10px; font-size: 13px; }
+.reference-dialog .sample-error { color: #9c4035; }
+.sample-error:empty { display: none; }
+
+@media (max-width: 430px) {
+  .sample-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}

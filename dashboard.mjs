@@ -1,7 +1,9 @@
+import {connectReferenceTools} from './reference-tools.mjs';
+
 const $ = selector => document.querySelector(selector);
 const frame = $('#model-frame');
 const settings = {format:'landscape',length:'short',quality:'refined'};
-let selectedFile=null, imageUrl=null, selectedScene=null, viewer=null, busy=false, toastTimer, pollTimer;
+let selectedFile=null, imageUrl=null, selectedScene=null, viewer=null, busy=false, toastTimer, pollTimer, referenceRequest=0;
 const params = () => new URLSearchParams(settings).toString();
 
 function notify(message) {
@@ -23,22 +25,33 @@ function showError(message) {
   $('#job-panel').hidden=false;$('#job-panel').classList.add('error');
   $('#job-title').textContent='Needs attention';$('#job-message').textContent=message;$('#job-progress').hidden=true;
 }
-function imageSelection(file) {
-  const error=$('#file-error');error.textContent='';if(busy)return;
-  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)){error.textContent='Choose a JPG, PNG, or WebP image.';return;}
-  if(file.size>30*1024*1024){error.textContent='Choose an image smaller than 30 MB.';return;}
+async function imageSelection(file, sceneName) {
+  const error=$('#file-error');error.textContent='';if(busy)return false;
+  const request=++referenceRequest;
+  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)){error.textContent='Choose a JPG, PNG, or WebP image.';return false;}
+  if(file.size>30*1024*1024){error.textContent='Choose an image smaller than 30 MB.';return false;}
+  const nextUrl=URL.createObjectURL(file);
+  const pendingImage=new Image();
+  pendingImage.src=nextUrl;
+  try {
+    await pendingImage.decode();
+  } catch {
+    URL.revokeObjectURL(nextUrl);
+    if(request===referenceRequest)error.textContent='That file could not be read as an image.';
+    return false;
+  }
+  if(busy||request!==referenceRequest){URL.revokeObjectURL(nextUrl);return false;}
   if(imageUrl)URL.revokeObjectURL(imageUrl);
-  imageUrl=URL.createObjectURL(file);
+  imageUrl=nextUrl;
   const image=$('#reference-image');
-  image.onload=()=>{
-    selectedFile=file;selectedScene=null;$('#dropzone').classList.add('has-image');$('#file-label').textContent=file.name;
-    $('#scene-name').value=file.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' ');
-    $('#review-panel').hidden=true;$('#job-panel').hidden=true;setStep(0);
-    notify('Reference selected. Click Build preview when you’re ready.');
-  };
-  image.onerror=()=>{error.textContent='That file could not be read as an image.';selectedFile=null;URL.revokeObjectURL(imageUrl);imageUrl=null;};
   image.src=imageUrl;
+  selectedFile=file;selectedScene=null;$('#dropzone').classList.add('has-image');$('#file-label').textContent=file.name;
+  $('#scene-name').value=sceneName||file.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' ');
+  $('#review-panel').hidden=true;$('#job-panel').hidden=true;setStep(0);
+  notify('Reference selected. Click Build preview when you’re ready.');
+  return true;
 }
+connectReferenceTools({onSelect:imageSelection});
 $('#dropzone').addEventListener('click',()=>$('#image-input').click());
 $('#image-input').addEventListener('change',event=>{imageSelection(event.target.files[0]);event.target.value='';});
 for(const name of ['dragenter','dragover'])$('#dropzone').addEventListener(name,event=>{event.preventDefault();if(!busy)$('#dropzone').classList.add('dragover');});
@@ -90,6 +103,7 @@ function showReview(scene) {
   for(const video of scene.videos){const link=document.createElement('a');link.href=video.url;link.download='';link.textContent='Download '+video.name;downloads.append(link);}
 }
 async function openScene(scene,{buildMissing=true}={}) {
+  referenceRequest++;
   selectedScene=scene;selectedFile=null;
   if(imageUrl){URL.revokeObjectURL(imageUrl);imageUrl=null;}
   $('#scene-name').value=scene.title;$('#file-error').textContent='';

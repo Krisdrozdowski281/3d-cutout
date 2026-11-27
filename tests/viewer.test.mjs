@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {startServer} from '../server.mjs';
 import {withBrowser,openPage,filmFrame} from '../src/export.mjs';
+import {referenceSamples,referencePrompt} from '../reference-samples.mjs';
 
 test('local 3D workspace', {timeout:180000}, async t=>{
   const server=await startServer({port:8768});
@@ -15,11 +16,47 @@ test('local 3D workspace', {timeout:180000}, async t=>{
       assert.equal((await fetch(base+'/api/preview',{method:'POST',body:'invalid'})).status,403);
       assert.equal((await fetch(base+'/api/preview',{method:'POST',headers:post,body:'invalid'})).status,400);
     });
+    await t.test('all bundled references are served as local WebP images',async()=>{
+      assert.equal(referenceSamples.length,20);
+      assert.equal(new Set(referenceSamples.map(({id})=>id)).size,20);
+      for (const {id} of referenceSamples) {
+        const response=await fetch(`${base}/samples/${id}.webp`);
+        assert.equal(response.status,200,id);
+        assert.equal(response.headers.get('content-type'),'image/webp');
+        const image=Buffer.from(await response.arrayBuffer());
+        assert.equal(image.toString('ascii',0,4),'RIFF');
+        assert.equal(image.toString('ascii',8,12),'WEBP');
+      }
+      assert.equal((await fetch(base+'/samples/unlisted.webp')).status,404);
+    });
     await withBrowser(async browser=>{
       const page=await browser.newPage({viewport:{width:1440,height:1000}});
       const errors=[];page.on('pageerror',error=>errors.push(error.message));
       await page.goto(base);
       await page.waitForFunction(()=>Boolean(document.querySelector('#model-frame').contentWindow.cutaway?.getState));
+      await t.test('picking a sample fills the reference slot without starting a job',async()=>{
+        const writes=[];
+        const track=request=>{if(request.method()==='POST')writes.push(request.url());};
+        page.on('request',track);
+        try {
+          await page.getByRole('button',{name:'Try a sample'}).click();
+          assert.equal(await page.locator('.sample-card').count(),20);
+          await page.getByLabel('Category').selectOption('How it works');
+          assert.equal(await page.locator('.sample-card').count(),8);
+          await page.getByRole('button',{name:'Use Inside a torch'}).click();
+          await page.locator('#sample-dialog').waitFor({state:'hidden'});
+          assert.equal(await page.locator('#scene-name').inputValue(),'Inside a torch');
+          await page.waitForFunction(()=>document.querySelector('#reference-image').naturalWidth>0);
+          await page.getByRole('button',{name:'Image prompt'}).click();
+          assert.equal(await page.getByLabel('Image generation prompt template').inputValue(),referencePrompt);
+          await page.getByRole('button',{name:'Copy prompt'}).click();
+          await page.waitForFunction(()=>document.querySelector('#copy-status').textContent.length>0);
+          await page.getByRole('dialog',{name:'Make a reference image'}).getByRole('button',{name:'Close'}).click();
+          assert.deepEqual(writes,[]);
+        } finally {
+          page.off('request',track);
+        }
+      });
       const state=()=>page.evaluate(()=>document.querySelector('#model-frame').contentWindow.cutaway.getState());
       const rect=await page.locator('#model-frame').boundingBox();
       const centre={x:rect.x+rect.width*.5,y:rect.y+rect.height*.5};
