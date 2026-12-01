@@ -3,6 +3,7 @@ import {connectReferenceTools} from './reference-tools.mjs';
 const $ = selector => document.querySelector(selector);
 const frame = $('#model-frame');
 const settings = {format:'landscape',length:'short',quality:'refined'};
+let jobScrolledTo=null, showAllScenes=false;
 let selectedFile=null, imageUrl=null, selectedScene=null, viewer=null, busy=false, toastTimer, pollTimer, referenceRequest=0;
 const params = () => new URLSearchParams(settings).toString();
 
@@ -66,7 +67,7 @@ document.querySelectorAll('[data-group]').forEach(button=>button.addEventListene
 }));
 function syncPart({part,playing,name}) {
   document.querySelectorAll('[data-part]').forEach(button=>button.setAttribute('aria-pressed',String(playing?button.dataset.part==='play':button.dataset.part===String(part))));
-  $('#stage-status').textContent=playing?'Playing the cutaway sequence':part?`${name} · Drag to look around`:'Drag to rotate · Scroll to zoom · Click a part';
+  $('#stage-status').textContent=playing?'Playing the cutaway sequence':part?`${name} · Drag to look around`:'Drag to rotate · Ctrl/⌘ + scroll to zoom · Click a part';
 }
 function connectViewer() {
   viewer=frame.contentWindow?.cutaway;
@@ -85,6 +86,13 @@ function connectViewer() {
 frame.addEventListener('load',connectViewer);
 if(frame.contentWindow?.cutaway)connectViewer();
 $('#reset-view').addEventListener('click',()=>viewer?.resetView());
+// The title strip sits outside the iframe: forward Ctrl/Cmd+scroll to the model instead of zooming the browser page.
+$('.viewport').addEventListener('wheel',event=>{
+  if(!(event.ctrlKey||event.metaKey))return;
+  const canvas=frame.contentDocument?.querySelector('canvas');if(!canvas)return;
+  event.preventDefault();
+  canvas.dispatchEvent(new frame.contentWindow.WheelEvent('wheel',{deltaX:event.deltaX,deltaY:event.deltaY,deltaMode:event.deltaMode,ctrlKey:true,bubbles:true,cancelable:true}));
+},{passive:false});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#info-dialog').open)viewer?.resetView();});
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('#stage').requestFullscreen();}catch{notify('Full screen is unavailable in this browser.');}});
 $('#library-nav').addEventListener('click',()=>$('#recent-scenes').scrollIntoView({behavior:'smooth',block:'center'}));
@@ -102,7 +110,7 @@ function showReview(scene) {
   const downloads=$('#downloads');downloads.replaceChildren();
   for(const video of scene.videos){const link=document.createElement('a');link.href=video.url;link.download='';link.textContent='Download '+video.name;downloads.append(link);}
 }
-async function openScene(scene,{buildMissing=true}={}) {
+async function openScene(scene,{buildMissing=true,focus=false}={}) {
   referenceRequest++;
   selectedScene=scene;selectedFile=null;
   if(imageUrl){URL.revokeObjectURL(imageUrl);imageUrl=null;}
@@ -110,7 +118,7 @@ async function openScene(scene,{buildMissing=true}={}) {
   if(scene.reference){$('#reference-image').src=scene.reference;$('#reference-image').onload=null;$('#dropzone').classList.add('has-image');$('#file-label').textContent=scene.title+' · Saved reference';}
   else{$('#dropzone').classList.remove('has-image');$('#file-label').textContent='or click to browse · JPG, PNG, WebP';}
   if(!scene.valid){showError(scene.error||'This scene needs a new model.');$('#review-panel').hidden=true;return;}
-  if(scene.interactive){frame.src=scene.interactive+'?viewer=1&t='+encodeURIComponent(scene.modified);$('#scene-kind').textContent='Your scene';showReview(scene);setStep(scene.videos.length?3:2);}
+  if(scene.interactive){frame.src=scene.interactive+'?viewer=1&t='+encodeURIComponent(scene.modified);$('#scene-kind').textContent='Your scene';showReview(scene);setStep(scene.videos.length?3:2);if(focus)$('#stage').scrollIntoView({behavior:'smooth',block:'start'});}
   else if(buildMissing){await launch(`/api/scenes/${scene.id}/preview?${params()}`);}
 }
 async function refreshScenes() {
@@ -124,7 +132,9 @@ async function refreshScenes() {
   card('Pelagia J4','Mechanical jellyfish · Interactive scene','Demo','/dashboard-demo-thumb.png',()=>{
     selectedScene=null;$('#review-panel').hidden=true;$('#job-panel').hidden=true;$('#scene-kind').textContent='Built-in demo';frame.src='/demo?viewer=1';$('#stage').scrollIntoView({behavior:'smooth',block:'center'});
   }).id='jellyfish-demo';
-  for(const scene of data.scenes.slice(0,8))card(scene.title,scene.error?'Draft needs rebuilding':scene.videos.length?'Films ready':scene.still?'Still ready for review':'Saved model',scene.error?'Needs attention':scene.videos.length?'Exported':scene.still?'Review':'Draft',scene.still||scene.reference,()=>openScene(scene));
+  const stamp=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?'':' · '+date.toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});};
+  for(const scene of showAllScenes?data.scenes:data.scenes.slice(0,8))card(scene.title,(scene.error?'Draft needs rebuilding':scene.videos.length?'Films ready':scene.still?'Still ready for review':'Saved model')+stamp(scene.modified),scene.error?'Needs attention':scene.videos.length?'Exported':scene.still?'Review':'Draft',scene.still||scene.reference,()=>openScene(scene,{focus:true}));
+  if(data.scenes.length>8){const more=document.createElement('button');more.className='recent-more';more.textContent=showAllScenes?'Show fewer scenes':`Show all ${data.scenes.length} scenes`;more.addEventListener('click',()=>{showAllScenes=!showAllScenes;refreshScenes();});list.append(more);}
   return data;
 }
 async function pollJob(id) {
@@ -132,7 +142,10 @@ async function pollJob(id) {
   try{
     const job=await api('/api/jobs/'+id);
     $('#job-panel').hidden=false;$('#job-panel').classList.toggle('error',job.status==='failed');
-    $('#job-title').textContent=job.phase;$('#job-message').textContent=job.status==='failed'?job.error:job.kind==='render'?'Keep this PC awake while the film renders.':'Your scene is saved locally as it progresses.';
+    $('#job-title').textContent=job.phase;const working=['running','queued'].includes(job.status);
+    $('#job-message').textContent=job.status==='failed'?job.error:working?(job.kind==='render'?'Keep this PC awake while the film renders.':'Your scene is saved locally as it progresses.'):job.kind==='render'?'Your films are ready to download below.':'Review the still below, then approve it to render.';
+    const frames=/(\d+)\/(\d+) frames/.exec(job.phase||''),bar=$('#job-progress');bar.classList.toggle('determinate',Boolean(frames));if(frames)bar.style.setProperty('--pct',Math.min(100,Math.round(frames[1]/frames[2]*100))+'%');
+    if(working&&jobScrolledTo!==id){jobScrolledTo=id;$('#job-panel').scrollIntoView({behavior:'smooth',block:'center'});}
     $('#job-progress').hidden=!['running','queued'].includes(job.status);
     if(['running','queued'].includes(job.status)){setBusy(true);setStep(job.kind==='render'?3:1);pollTimer=setTimeout(()=>pollJob(id),1500);return;}
     setBusy(false);const {scenes}=await refreshScenes();const scene=scenes.find(item=>item.id===job.sceneId);

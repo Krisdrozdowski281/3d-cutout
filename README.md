@@ -11,7 +11,7 @@ First-time setup: install Node.js 20 or newer and FFmpeg, then run **Setup.bat**
 ## Look around the model
 
 - Move the mouse over the model for gentle camera parallax.
-- Drag to orbit. Scroll to zoom. On a touch screen, drag with one finger or pinch with two.
+- Drag to orbit. Hold Ctrl or ⌘ and scroll to zoom (or click the model first). On a touch screen, drag with one finger or pinch with two.
 - Click visible geometry to inspect and separate its assembly, or use the named part buttons.
 - Choose **Teardown** for the full exploded model, **Auto play** for the cutaway sequence, or **Reset view** to return to the assembled view.
 - Inside the 3D view, arrow keys rotate, `+` and `-` zoom, and `Home` resets the camera. `Escape` resets the view.

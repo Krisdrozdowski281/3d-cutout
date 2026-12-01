@@ -6,6 +6,9 @@ export function createViewControls(canvas, {onPick, onInteract, reducedMotion = 
   const pointers = new Map();
   let hoverX = 0, hoverY = 0, dragDistance = 0, pinchDistance = 0, lastTick = 0;
   const handlers = [];
+  // Inside the dashboard iframe, plain wheel scrolling must keep scrolling the page.
+  const embedded = (() => {try {return window.self !== window.top;} catch {return true;}})();
+  let engaged = false;
   const listen = (name, listener, options) => {
     canvas.addEventListener(name, listener, options);
     handlers.push(() => canvas.removeEventListener(name, listener, options));
@@ -17,12 +20,13 @@ export function createViewControls(canvas, {onPick, onInteract, reducedMotion = 
   canvas.style.touchAction = 'none';
   canvas.style.cursor = 'grab';
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', '3D model. Drag to rotate, scroll to zoom, click a part to inspect. Arrow keys rotate, plus and minus zoom, Home resets.');
+  canvas.setAttribute('aria-label', '3D model. Drag to rotate, hold Control or Command and scroll to zoom, click a part to inspect. Arrow keys rotate, plus and minus zoom, Home resets.');
 
   listen('pointerdown', event => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     event.preventDefault();
     canvas.focus({preventScroll: true});
+    engaged = true;
     if (!pointers.size) {dragDistance = 0; onInteract?.();}
     pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
     canvas.setPointerCapture(event.pointerId);
@@ -65,8 +69,10 @@ export function createViewControls(canvas, {onPick, onInteract, reducedMotion = 
     pointers.delete(event.pointerId);
     if (!pointers.size) canvas.style.cursor = 'grab';
   });
-  listen('pointerleave', () => {hoverX = 0; hoverY = 0;});
+  listen('pointerleave', () => {hoverX = 0; hoverY = 0; if (!pointers.size) engaged = false;});
+  listen('blur', () => {engaged = false;});
   listen('wheel', event => {
+    if (embedded && !engaged && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     onInteract?.();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;

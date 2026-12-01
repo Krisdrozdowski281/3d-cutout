@@ -36,4 +36,4 @@ Use the built-in **Pelagia J4** model for an offline smoke check. Verify hover p
 - Keep the approved mint, white, and green style. The interactive iframe uses `?viewer=1`. Export pages use capture mode, which must stay independent of camera input. Keep `window.cutaway` and the `cutaway:selection` event in sync with the dashboard if you change that interface.
 - **Build preview** is the explicit action that sends the reference through the signed-in Codex CLI and uses account quota. Keep the still review and separate **Approve still & render** action. Claude Code is the editor for this handoff. The app's model provider remains the existing Codex CLI.
 - Edit source files rather than generated HTML. Keep user references, logs, and films in ignored `runs/` and `.local/` folders. Preserve saved runs when debugging.
-- The copied Immortal Car draft fails mesh validation. Use Pelagia J4 to verify the pipeline. If asked to recover the car, inspect the saved model and its validation error before starting another provider request.
+- Use Pelagia J4 to verify the pipeline. The failed Immortal Car draft was removed from `runs/` on 2026-12-01.
