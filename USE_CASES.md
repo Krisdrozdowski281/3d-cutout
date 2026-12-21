@@ -21,7 +21,7 @@ Avoid motion blur, heavy shadows, clipped edges, strong reflections that hide th
 
 ## Sample images and a reusable prompt
 
-Use **Try a sample** in the dashboard to browse 20 references across **How it works**, **Product design**, and **Concept art**. There are assembled objects, exposed cutaways, and exploded views. Choosing one fills the same reference slot as an upload. Click **Build preview** when ready to send it for modelling. The bundled images are AI illustrations for testing. Verify any real mechanism separately before using it in a lesson, repair guide, or product claim.
+Use **Try a sample** in the dashboard to browse 21 references across **How it works**, **Product design**, and **Concept art**. There are assembled objects, exposed cutaways, and exploded views. Choosing one fills the same reference slot as an upload. Click **Build preview** when ready to send it for modelling. The bundled images are AI illustrations for testing. Verify any real mechanism separately before using it in a lesson, repair guide, or product claim.
 
 Use **Image prompt → Copy prompt** or copy the template below into your preferred image generator. Replace every bracketed field. Pick one view: **assembled** for the exterior, **exploded** for the order of parts, or **cutaway** to show the inside in place. Save the result as a JPG, PNG or WebP and upload it to the studio.
 

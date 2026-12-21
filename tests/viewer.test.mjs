@@ -17,8 +17,8 @@ test('local 3D workspace', {timeout:180000}, async t=>{
       assert.equal((await fetch(base+'/api/preview',{method:'POST',headers:post,body:'invalid'})).status,400);
     });
     await t.test('all bundled references are served as local WebP images',async()=>{
-      assert.equal(referenceSamples.length,20);
-      assert.equal(new Set(referenceSamples.map(({id})=>id)).size,20);
+      assert.equal(referenceSamples.length,21);
+      assert.equal(new Set(referenceSamples.map(({id})=>id)).size,referenceSamples.length);
       for (const {id} of referenceSamples) {
         const response=await fetch(`${base}/samples/${id}.webp`);
         assert.equal(response.status,200,id);
@@ -40,7 +40,7 @@ test('local 3D workspace', {timeout:180000}, async t=>{
         page.on('request',track);
         try {
           await page.getByRole('button',{name:'Try a sample'}).click();
-          assert.equal(await page.locator('.sample-card').count(),20);
+          assert.equal(await page.locator('.sample-card').count(),referenceSamples.length);
           await page.getByLabel('Category').selectOption('How it works');
           assert.equal(await page.locator('.sample-card').count(),8);
           await page.getByRole('button',{name:'Use Inside a torch'}).click();

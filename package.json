@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs --open",
-    "test": "node --test tests/viewer.test.mjs"
+    "test": "node --test tests/viewer.test.mjs tests/spec.test.mjs"
   },
   "engines": {
     "node": ">=20"

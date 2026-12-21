@@ -48,6 +48,12 @@ function numeric(values, length, min, max) {
     && values.every(value => Number.isFinite(value) && value >= min && value <= max);
 }
 
+// Codex sometimes returns hairline parts a hair under the minimum (e.g. 0.011). Pull finite values into range
+// instead of discarding a whole model; wrong lengths and non-numbers still fail validation.
+function fit(values, min, max) {
+  return Array.isArray(values) ? values.map(value => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : value) : values;
+}
+
 function label(value, length) {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= length;
 }
@@ -79,6 +85,11 @@ export function loadSpec(path) {
     partCount += group.parts.length;
     requireSpec(partCount <= 360, 'the model may contain up to 360 meshes');
     for (const part of group.parts) {
+      if (part && typeof part === 'object') {
+        part.at = fit(part.at, -9, 9);
+        part.size = fit(part.size, 0.015, 10);
+        part.rotate = fit(part.rotate, -360, 360);
+      }
       requireSpec(part && geometry.includes(part.shape) && finishes.includes(part.finish), 'unknown shape or material');
       requireSpec(numeric(part.at, 3, -9, 9) && numeric(part.size, 3, 0.015, 10)
         && numeric(part.rotate, 3, -360, 360), 'a mesh transform is out of bounds');

@@ -12,6 +12,7 @@ export const referenceSamples = [
   ['game-controller', 'Game controller', 'Product design', 'Assembled'],
   ['desk-lamp', 'Desk lamp', 'Product design', 'Assembled'],
   ['action-camera', 'Action camera', 'Product design', 'Exploded view'],
+  ['smartphone-exploded', 'Smartphone', 'Product design', 'Exploded view'],
   ['over-ear-headphones', 'Over-ear headphones', 'Product design', 'Assembled'],
   ['sports-car-concept', 'Sports car concept', 'Product design', 'Assembled'],
   ['camera-drone', 'Camera drone', 'Concept art', 'Assembled'],
